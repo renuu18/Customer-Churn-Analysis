@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: header('Customer Churn Analysis')}"></head>
+<body>
+
+<!-- Navbar -->
+<div th:replace="~{fragments/navbar :: navbar('analysis')}"></div>
+
+<main class="container-fluid px-4 py-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-pie-chart-fill text-primary me-2"></i>Comprehensive Churn Analysis
+            </h2>
+            <p class="text-muted mb-0">Multivariate analysis of customer attrition trends across contracts, payments, services, and support interactions.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/customers/high-risk}" class="btn btn-warning text-dark fw-semibold shadow-sm">
+                <i class="bi bi-shield-exclamation me-1"></i> View High Risk Cohort
+            </a>
+            <a th:href="@{/customers}" class="btn btn-outline-secondary">
+                <i class="bi bi-people me-1"></i> Customer List
+            </a>
+        </div>
+    </div>
+
+    <!-- Top KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card p-3 border-0 shadow-sm bg-white border-start border-4 border-primary">
+                <div class="text-muted small text-uppercase fw-semibold">Overall Churn Rate</div>
+                <div class="fs-2 fw-bold text-danger mt-1"><span th:text="${stats.churnPercentage}">0.0</span>%</div>
+                <div class="small text-muted"><span th:text="${stats.churnedCustomers}">0</span> of <span th:text="${stats.totalCustomers}">0</span> customers churned</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 border-0 shadow-sm bg-white border-start border-4 border-warning">
+                <div class="text-muted small text-uppercase fw-semibold">Avg Churned Monthly Bill</div>
+                <div class="fs-2 fw-bold text-dark mt-1">₹<span th:text="${stats.avgMonthlyChargesChurned}">0.00</span></div>
+                <div class="small text-muted">vs ₹<span th:text="${stats.avgMonthlyChargesRetained}">0.00</span> for retained</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 border-0 shadow-sm bg-white border-start border-4 border-info">
+                <div class="text-muted small text-uppercase fw-semibold">Avg Churned Tenure</div>
+                <div class="fs-2 fw-bold text-dark mt-1"><span th:text="${stats.avgTenureChurned}">0.0</span> <span class="fs-5 text-muted">Mos</span></div>
+                <div class="small text-muted">vs <span th:text="${stats.avgTenureRetained}">0.0</span> mos for retained</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 border-0 shadow-sm bg-white border-start border-4 border-danger">
+                <div class="text-muted small text-uppercase fw-semibold">High Churn Risk Cohort</div>
+                <div class="fs-2 fw-bold text-danger mt-1" th:text="${stats.highRiskCustomers}">0</div>
+                <div class="small text-muted">Active customers requiring retention</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown Tables by Dimension -->
+    <div class="row g-4 mb-4">
+        <!-- 1. Churn by Contract Type -->
+        <div class="col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-ruled text-primary me-2"></i>Churn by Contract Type</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Contract</th>
+                                    <th class="text-center">Total</th>
+                                    <th class="text-center">Churn</th>
+                                    <th class="text-end">Churn %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${stats.contractStats}">
+                                    <td class="fw-medium" th:text="${c.category}">Month-to-Month</td>
+                                    <td class="text-center" th:text="${c.totalCount}">14</td>
+                                    <td class="text-center text-danger fw-bold" th:text="${c.churnedCount}">13</td>
+                                    <td class="text-end">
+                                        <span class="badge" 
+                                              th:classappend="${c.churnRate > 50} ? 'bg-danger' : (${c.churnRate > 20} ? 'bg-warning text-dark' : 'bg-success')"
+                                              th:text="${c.churnRate} + '%'">92.86%</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Churn by Payment Method -->
+        <div class="col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-credit-card text-primary me-2"></i>Churn by Payment Method</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Payment Method</th>
+                                    <th class="text-center">Total</th>
+                                    <th class="text-center">Churn</th>
+                                    <th class="text-end">Churn %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${stats.paymentStats}">
+                                    <td class="fw-medium small" th:text="${p.category}">Electronic Check</td>
+                                    <td class="text-center" th:text="${p.totalCount}">12</td>
+                                    <td class="text-center text-danger fw-bold" th:text="${p.churnedCount}">12</td>
+                                    <td class="text-end">
+                                        <span class="badge" 
+                                              th:classappend="${p.churnRate > 50} ? 'bg-danger' : (${p.churnRate > 20} ? 'bg-warning text-dark' : 'bg-success')"
+                                              th:text="${p.churnRate} + '%'">100%</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Churn by Internet Service -->
+        <div class="col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-router text-primary me-2"></i>Churn by Internet Service</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Internet Service</th>
+                                    <th class="text-center">Total</th>
+                                    <th class="text-center">Churn</th>
+                                    <th class="text-end">Churn %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${stats.internetStats}">
+                                    <td class="fw-medium" th:text="${i.category}">Fiber Optic</td>
+                                    <td class="text-center" th:text="${i.totalCount}">18</td>
+                                    <td class="text-center text-danger fw-bold" th:text="${i.churnedCount}">13</td>
+                                    <td class="text-end">
+                                        <span class="badge" 
+                                              th:classappend="${i.churnRate > 50} ? 'bg-danger' : (${i.churnRate > 20} ? 'bg-warning text-dark' : 'bg-success')"
+                                              th:text="${i.churnRate} + '%'">72.22%</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Targeted SQL Analysis Insights Tables -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3">
+            <ul class="nav nav-pills card-header-pills" id="analysisTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-low-sat" data-bs-toggle="pill" data-bs-target="#content-low-sat" type="button" role="tab">
+                        <i class="bi bi-star-half text-warning me-1"></i> Low Satisfaction Customers (Query 18)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-support-churn" data-bs-toggle="pill" data-bs-target="#content-support-churn" type="button" role="tab">
+                        <i class="bi bi-headset text-danger me-1"></i> Contacted Support &amp; Churned (Query 19)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-high-charge-low-tenure" data-bs-toggle="pill" data-bs-target="#content-high-charge-low-tenure" type="button" role="tab">
+                        <i class="bi bi-lightning-charge text-danger me-1"></i> High Charges &amp; Low Tenure (Query 13)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-no-tech-support" data-bs-toggle="pill" data-bs-target="#content-no-tech-support" type="button" role="tab">
+                        <i class="bi bi-tools text-secondary me-1"></i> No Tech Support Churned (Query 14)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-top5" data-bs-toggle="pill" data-bs-target="#content-top5" type="button" role="tab">
+                        <i class="bi bi-trophy text-primary me-1"></i> Top 5 Highest Bills (Query 17)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-multi-interaction" data-bs-toggle="pill" data-bs-target="#content-multi-interaction" type="button" role="tab">
+                        <i class="bi bi-telephone-inbound text-info me-1"></i> Multiple Interactions (Query 20)
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body p-0">
+            <div class="tab-content" id="analysisTabContent">
+
+                <!-- 1. Low Satisfaction Customers (Query 18) -->
+                <div class="tab-pane fade show active p-3" id="content-low-sat" role="tabpanel">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>SQL Concept:</strong> <code>INNER JOIN customer_feedback ON customers.customer_id = customer_feedback.customer_id WHERE satisfaction_score &lt;= 2</code>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Contract</th>
+                                    <th>Monthly</th>
+                                    <th>Churned?</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${lowSatisfaction}">
+                                    <td class="fw-bold text-muted" th:text="'#' + ${c.customerId}">#</td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="fw-semibold text-dark text-decoration-none" th:text="${c.customerName}">Name</a>
+                                        <div class="small text-muted" th:text="${c.email}">email</div>
+                                    </td>
+                                    <td th:text="${c.contractType}">Contract</td>
+                                    <td>₹<span th:text="${c.monthlyCharges}">0.00</span></td>
+                                    <td>
+                                        <span th:if="${c.churnStatus == 'Yes'}" class="badge-churn-yes">Churned</span>
+                                        <span th:if="${c.churnStatus == 'No'}" class="badge-churn-no">Active</span>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. Contacted Support and Still Churned (Query 19) -->
+                <div class="tab-pane fade p-3" id="content-support-churn" role="tabpanel">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>SQL Concept:</strong> <code>INNER JOIN customer_interactions i WHERE i.interaction_type IN ('Technical Support', 'Complaint') AND churn_status = 'Yes'</code>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Monthly Charge</th>
+                                    <th>Contract</th>
+                                    <th>Tenure</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${supportContactedChurned}">
+                                    <td class="fw-bold text-muted" th:text="'#' + ${c.customerId}">#</td>
+                                    <td th:text="${c.customerName}">Name</td>
+                                    <td>₹<span th:text="${c.monthlyCharges}">0.00</span></td>
+                                    <td th:text="${c.contractType}">Month-to-Month</td>
+                                    <td><span th:text="${c.tenureMonths}">0</span> mos</td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="btn btn-sm btn-outline-primary">View Interactions</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. High Monthly Charges & Low Tenure (Query 13) -->
+                <div class="tab-pane fade p-3" id="content-high-charge-low-tenure" role="tabpanel">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>SQL Concept:</strong> <code>WHERE monthly_charges &gt; (SELECT AVG(monthly_charges) FROM customers) AND tenure_months &lt;= 12</code>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Monthly Charge</th>
+                                    <th>Tenure</th>
+                                    <th>Contract</th>
+                                    <th>Churn Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${highMonthlyLowTenure}">
+                                    <td class="fw-bold text-muted" th:text="'#' + ${c.customerId}">#</td>
+                                    <td th:text="${c.customerName}">Name</td>
+                                    <td class="fw-bold text-danger">₹<span th:text="${c.monthlyCharges}">0.00</span></td>
+                                    <td><span th:text="${c.tenureMonths}">0</span> mos</td>
+                                    <td th:text="${c.contractType}">Contract</td>
+                                    <td>
+                                        <span th:if="${c.churnStatus == 'Yes'}" class="badge-churn-yes">Churned</span>
+                                        <span th:if="${c.churnStatus == 'No'}" class="badge-risk-high">Active (At Risk)</span>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4. No Tech Support Churned (Query 14) -->
+                <div class="tab-pane fade p-3" id="content-no-tech-support" role="tabpanel">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>SQL Concept:</strong> <code>WHERE tech_support = 'No' AND churn_status = 'Yes' ORDER BY monthly_charges DESC</code>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Internet Service</th>
+                                    <th>Tech Support</th>
+                                    <th>Monthly Charge</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${noTechSupportChurned}">
+                                    <td class="fw-bold text-muted" th:text="'#' + ${c.customerId}">#</td>
+                                    <td th:text="${c.customerName}">Name</td>
+                                    <td th:text="${c.internetService}">Fiber Optic</td>
+                                    <td><span class="badge bg-danger-subtle text-danger">No</span></td>
+                                    <td class="fw-bold">₹<span th:text="${c.monthlyCharges}">0.00</span></td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 5. Top 5 Highest Monthly Bills (Query 17) -->
+                <div class="tab-pane fade p-3" id="content-top5" role="tabpanel">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>SQL Concept:</strong> <code>ORDER BY monthly_charges DESC LIMIT 5</code>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Customer Name</th>
+                                    <th>Monthly Charge</th>
+                                    <th>Contract</th>
+                                    <th>Internet Service</th>
+                                    <th>Churn Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c, iter : ${top5Charges}">
+                                    <td class="fw-bold text-primary" th:text="'#' + ${iter.count}">#1</td>
+                                    <td th:text="${c.customerName}">Name</td>
+                                    <td class="fw-bold text-success fs-6">$<span th:text="${c.monthlyCharges}">0.00</span></td>
+                                    <td th:text="${c.contractType}">Two-Year</td>
+                                    <td th:text="${c.internetService}">Fiber Optic</td>
+                                    <td>
+                                        <span th:if="${c.churnStatus == 'Yes'}" class="badge-churn-yes">Churned</span>
+                                        <span th:if="${c.churnStatus == 'No'}" class="badge-churn-no">Active</span>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 6. Multiple Interactions (Query 20) -->
+                <div class="tab-pane fade p-3" id="content-multi-interaction" role="tabpanel">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>SQL Concept:</strong> <code>INNER JOIN customer_interactions i GROUP BY customer_id HAVING COUNT(i.interaction_id) &gt; 1</code>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Churn Status</th>
+                                    <th>Contract</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${multipleInteractions}">
+                                    <td class="fw-bold text-muted" th:text="'#' + ${c.customerId}">#</td>
+                                    <td th:text="${c.customerName}">Name</td>
+                                    <td>
+                                        <span th:if="${c.churnStatus == 'Yes'}" class="badge-churn-yes">Churned</span>
+                                        <span th:if="${c.churnStatus == 'No'}" class="badge-churn-no">Active</span>
+                                    </td>
+                                    <td th:text="${c.contractType}">Contract</td>
+                                    <td>
+                                        <a th:href="@{'/customers/' + ${c.customerId}}" class="btn btn-sm btn-outline-primary">View Timeline</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- Footer -->
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+</body>
+</html>

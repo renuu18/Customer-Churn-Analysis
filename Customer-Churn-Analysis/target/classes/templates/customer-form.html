@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: header(${isEdit} ? 'Edit Customer' : 'Add New Customer')}"></head>
+<body>
+
+<!-- Navbar -->
+<div th:replace="~{fragments/navbar :: navbar(${isEdit} ? 'customers' : 'add-customer')}"></div>
+
+<main class="container py-4">
+
+    <!-- Back Button -->
+    <div class="mb-3">
+        <a th:href="@{/customers}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Customer Directory
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h4 class="fw-bold mb-0">
+                        <i th:class="${isEdit} ? 'bi bi-pencil-square text-primary me-2' : 'bi bi-person-plus text-primary me-2'"></i>
+                        <span th:text="${isEdit} ? 'Edit Customer Profile (ID #' + ${customer.customerId} + ')' : 'Add New Customer Profile'">Customer Form</span>
+                    </h4>
+                    <p class="text-muted small mb-0 mt-1">Please fill in all customer account details, subscription plan, and churn status.</p>
+                </div>
+
+                <div class="card-body p-4">
+                    <form th:action="${isEdit} ? @{'/customers/' + ${customer.customerId}} : @{/customers}" 
+                          th:object="${customer}" method="post" novalidate>
+
+                        <!-- Section 1: Personal Demographics -->
+                        <h5 class="fw-bold text-secondary border-bottom pb-2 mb-3">
+                            <i class="bi bi-person-badge me-1"></i> 1. Personal &amp; Demographic Information
+                        </h5>
+                        <div class="row g-3 mb-4">
+                            <!-- Customer Name -->
+                            <div class="col-md-6">
+                                <label for="customerName" class="form-label">Customer Full Name <span class="text-danger">*</span></label>
+                                <input type="text" th:field="*{customerName}" id="customerName" 
+                                       class="form-control" th:classappend="${#fields.hasErrors('customerName')} ? 'is-invalid' : ''" 
+                                       placeholder="e.g. John Doe">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}">Invalid name</div>
+                            </div>
+
+                            <!-- Email Address -->
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" th:field="*{email}" id="email" 
+                                       class="form-control" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''" 
+                                       placeholder="e.g. john.doe@example.com">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Invalid email</div>
+                            </div>
+
+                            <!-- Gender -->
+                            <div class="col-md-4">
+                                <label for="gender" class="form-label">Gender <span class="text-danger">*</span></label>
+                                <select th:field="*{gender}" id="gender" class="form-select" th:classappend="${#fields.hasErrors('gender')} ? 'is-invalid' : ''">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}">Please select gender</div>
+                            </div>
+
+                            <!-- Age -->
+                            <div class="col-md-4">
+                                <label for="age" class="form-label">Age <span class="text-danger">*</span></label>
+                                <input type="number" th:field="*{age}" id="age" min="18" max="120"
+                                       class="form-control" th:classappend="${#fields.hasErrors('age')} ? 'is-invalid' : ''" 
+                                       placeholder="18 - 120">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('age')}" th:errors="*{age}">Invalid age</div>
+                            </div>
+
+                            <!-- Join Date -->
+                            <div class="col-md-4">
+                                <label for="joinDate" class="form-label">Join Date <span class="text-danger">*</span></label>
+                                <input type="date" th:field="*{joinDate}" id="joinDate" 
+                                       class="form-control" th:classappend="${#fields.hasErrors('joinDate')} ? 'is-invalid' : ''">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('joinDate')}" th:errors="*{joinDate}">Please select a valid date</div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Subscription & Contract Details -->
+                        <h5 class="fw-bold text-secondary border-bottom pb-2 mb-3">
+                            <i class="bi bi-file-earmark-check me-1"></i> 2. Subscription, Plan &amp; Billing
+                        </h5>
+                        <div class="row g-3 mb-4">
+                            <!-- Contract Type -->
+                            <div class="col-md-4">
+                                <label for="contractType" class="form-label">Contract Type <span class="text-danger">*</span></label>
+                                <select th:field="*{contractType}" id="contractType" class="form-select" th:classappend="${#fields.hasErrors('contractType')} ? 'is-invalid' : ''">
+                                    <option value="Month-to-Month">Month-to-Month (Higher Churn Risk)</option>
+                                    <option value="One-Year">One-Year</option>
+                                    <option value="Two-Year">Two-Year (Lowest Churn Risk)</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('contractType')}" th:errors="*{contractType}">Select contract type</div>
+                            </div>
+
+                            <!-- Tenure in Months -->
+                            <div class="col-md-4">
+                                <label for="tenureMonths" class="form-label">Tenure (Months) <span class="text-danger">*</span></label>
+                                <input type="number" th:field="*{tenureMonths}" id="tenureMonths" min="0"
+                                       class="form-control" th:classappend="${#fields.hasErrors('tenureMonths')} ? 'is-invalid' : ''" 
+                                       placeholder="e.g. 6">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('tenureMonths')}" th:errors="*{tenureMonths}">Tenure cannot be negative</div>
+                            </div>
+
+                            <!-- Monthly Charges -->
+                            <div class="col-md-4">
+                                <label for="monthlyCharges" class="form-label">Monthly Charges ($) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" step="0.01" th:field="*{monthlyCharges}" id="monthlyCharges" min="0"
+                                           class="form-control" th:classappend="${#fields.hasErrors('monthlyCharges')} ? 'is-invalid' : ''" 
+                                           placeholder="e.g. 75.50">
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('monthlyCharges')}" th:errors="*{monthlyCharges}">Invalid monthly charge</div>
+                            </div>
+
+                            <!-- Total Charges -->
+                            <div class="col-md-4">
+                                <label for="totalCharges" class="form-label">Total Cumulative Charges ($)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" step="0.01" th:field="*{totalCharges}" id="totalCharges" min="0"
+                                           class="form-control" placeholder="Auto-calculated if blank">
+                                </div>
+                                <div class="form-text small text-muted">Leave blank or 0 to auto-calculate (Monthly &times; Tenure).</div>
+                            </div>
+
+                            <!-- Payment Method -->
+                            <div class="col-md-4">
+                                <label for="paymentMethod" class="form-label">Payment Method <span class="text-danger">*</span></label>
+                                <select th:field="*{paymentMethod}" id="paymentMethod" class="form-select" th:classappend="${#fields.hasErrors('paymentMethod')} ? 'is-invalid' : ''">
+                                    <option value="Electronic Check">Electronic Check</option>
+                                    <option value="Credit Card">Credit Card</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                    <option value="Mailed Check">Mailed Check</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}">Select payment method</div>
+                            </div>
+
+                            <!-- Internet Service -->
+                            <div class="col-md-4">
+                                <label for="internetService" class="form-label">Internet Service <span class="text-danger">*</span></label>
+                                <select th:field="*{internetService}" id="internetService" class="form-select" th:classappend="${#fields.hasErrors('internetService')} ? 'is-invalid' : ''">
+                                    <option value="Fiber Optic">Fiber Optic</option>
+                                    <option value="DSL">DSL</option>
+                                    <option value="No Internet">No Internet</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('internetService')}" th:errors="*{internetService}">Select internet service</div>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Add-on Services & Churn Status -->
+                        <h5 class="fw-bold text-secondary border-bottom pb-2 mb-3">
+                            <i class="bi bi-shield-check me-1"></i> 3. Add-ons &amp; Churn Status
+                        </h5>
+                        <div class="row g-3 mb-4">
+                            <!-- Tech Support -->
+                            <div class="col-md-4">
+                                <label for="techSupport" class="form-label">Tech Support Service <span class="text-danger">*</span></label>
+                                <select th:field="*{techSupport}" id="techSupport" class="form-select">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No Internet">No Internet</option>
+                                </select>
+                            </div>
+
+                            <!-- Online Security -->
+                            <div class="col-md-4">
+                                <label for="onlineSecurity" class="form-label">Online Security Service <span class="text-danger">*</span></label>
+                                <select th:field="*{onlineSecurity}" id="onlineSecurity" class="form-select">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No Internet">No Internet</option>
+                                </select>
+                            </div>
+
+                            <!-- Churn Status -->
+                            <div class="col-md-4">
+                                <label for="churnStatus" class="form-label">Churn Status <span class="text-danger">*</span></label>
+                                <select th:field="*{churnStatus}" id="churnStatus" class="form-select fw-semibold"
+                                        th:classappend="${#fields.hasErrors('churnStatus')} ? 'is-invalid' : ''">
+                                    <option value="No" class="text-success">No (Active Customer)</option>
+                                    <option value="Yes" class="text-danger">Yes (Churned / Cancelled)</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('churnStatus')}" th:errors="*{churnStatus}">Select churn status</div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                            <a th:href="@{/customers}" class="btn btn-outline-secondary px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                <i class="bi bi-save me-1"></i>
+                                <span th:text="${isEdit} ? 'Update Customer' : 'Save Customer'">Save</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- Footer -->
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+</body>
+</html>
